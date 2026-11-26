@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Privacy guarantee: this policy forbids every network connection from this page and from its worker
+     (fetch, XHR, WebSocket, beacons, remote images, fonts and scripts). Logs you load cannot leave the tab. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src blob:; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KQL Local — run Kusto queries on your logs, in your browser</title>
+<meta name="description" content="Query JSON, CSV, EVTX, syslog and other log files with the Kusto Query Language (KQL). Runs entirely in your browser; network access is blocked by the page's security policy.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="KQL Local home"><b>KQL Local</b><span>Kusto queries on your own logs</span></a>
+    <div class="menu">
+      <button class="seal" id="seal" data-state="checking" aria-haspopup="dialog" aria-expanded="false" aria-controls="seal-pop">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M4 7V5a4 4 0 0 1 8 0v2M3 7h10v7H3z"/></svg>
+        <span id="seal-label">Checking network</span><span class="seal-state" id="seal-state"></span>
+      </button>
+      <div class="menu-pop left seal-pop" id="seal-pop" role="dialog" aria-label="Network seal" hidden>
+        <p><b>Your logs never leave this tab.</b> This page ships a Content-Security-Policy with <code>connect-src 'none'</code>, so the browser refuses every network request the page or its worker could make, including any made by the page's own code.</p>
+        <p>The badge is not a claim, it is a test run every time the page loads:</p>
+        <ul id="seal-checks"></ul>
+        <p>You can verify it yourself: open the browser's developer tools, load a file and watch the Network panel stay empty. The source is at <a href="https://github.com/zrnge/kql" rel="noopener noreferrer" target="_blank">github.com/zrnge/kql</a>.</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <nav class="topnav" aria-label="Tools">
+      <div class="menu">
+        <button class="btn quiet" id="examples-btn" aria-haspopup="menu" aria-expanded="false">Examples</button>
+        <div class="menu-pop" id="examples-pop" role="menu" hidden></div>
+      </div>
+      <div class="menu">
+        <button class="btn quiet" id="history-btn" aria-haspopup="menu" aria-expanded="false">History</button>
+        <div class="menu-pop" id="history-pop" role="menu" hidden></div>
+      </div>
+      <button class="btn quiet" id="ref-btn">Reference</button>
+      <button class="btn quiet" id="settings-btn">Settings</button>
+      <button class="btn quiet" id="theme-btn" aria-label="Switch color theme" title="Switch color theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
+      </button>
+      <a class="btn quiet" href="https://github.com/zrnge/kql" rel="noopener noreferrer" target="_blank" aria-label="Source code on GitHub">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="bench" id="bench">
+    <aside class="side" aria-label="Tables">
+      <div class="side-head"><h2>Tables</h2><button class="btn quiet small" id="clear-btn" title="Remove all tables from memory">Clear</button></div>
+      <div class="side-actions">
+        <button class="btn primary" id="add-btn">Add logs</button>
+        <button class="btn" id="paste-btn">Paste</button>
+        <button class="btn" id="sample-btn">Sample data</button>
+      </div>
+      <div id="progress" class="progress" hidden><span id="progress-text"></span><div class="progress-bar"><i id="progress-fill"></i></div></div>
+      <div class="tables" id="tables"><p class="tables-empty">No tables yet. Add log files or load the sample data.</p></div>
+      <div class="side-foot" id="side-foot">Data lives in this tab's memory only. Reloading the page forgets it.</div>
+    </aside>
+
+    <section class="work" id="work">
+      <div class="editor-pane">
+        <div class="toolbar">
+          <button class="btn primary" id="run-btn" title="Run the query block at the cursor (Shift+Enter)">Run <span class="kbd">Shift+Enter</span></button>
+          <span class="hint">Runs the block around the cursor; blank lines separate queries.</span>
+          <div class="spacer"></div>
+          <button class="btn quiet small" id="format-btn" title="Put each pipe on its own line">Format</button>
+          <button class="btn quiet small" id="share-btn" title="Copy a link that contains this query (never your data)">Copy link</button>
+        </div>
+        <div id="editor"></div>
+      </div>
+      <div class="splitter" id="splitter" role="separator" aria-orientation="horizontal" aria-label="Resize editor" tabindex="0"></div>
+      <div class="results" id="results">
+        <div class="res-bar">
+          <div class="tabs" role="tablist" id="tabs"></div>
+          <div class="spacer"></div>
+          <span class="stat" id="stat"></span>
+          <div class="menu">
+            <button class="btn quiet small" id="export-btn" aria-haspopup="menu" aria-expanded="false" disabled>Export</button>
+            <div class="menu-pop" id="export-pop" role="menu" hidden>
+              <button data-fmt="csv">CSV file</button>
+              <button data-fmt="tsv">TSV file</button>
+              <button data-fmt="json">JSON file</button>
+              <button data-fmt="ndjson">JSON lines file</button>
+              <button data-fmt="clip">Copy shown rows as TSV</button>
+            </div>
+          </div>
+        </div>
+        <div id="messages"></div>
+        <div class="res-body" id="res-body">
+          <div class="empty" id="empty">
+            <div class="empty-inner">
+              <h2>Drop log files anywhere in this window</h2>
+              <p>They are parsed inside this browser tab and become tables you can query with KQL. Nothing is uploaded: the page is not allowed to make network requests at all.</p>
+              <ul class="formats" aria-label="Supported formats">
+                <li>JSON and JSON lines</li><li>CSV, TSV</li><li>Windows .evtx</li><li>Event Viewer XML</li><li>Syslog (RFC 3164 / 5424)</li><li>Apache and nginx access logs</li><li>IIS / W3C</li><li>Zeek</li><li>CEF and LEEF</li><li>key=value</li><li>Plain text</li><li>.gz and .zip</li>
+              </ul>
+              <div class="row">
+                <button class="btn primary" id="empty-add">Choose files</button>
+                <button class="btn" id="empty-sample">Load sample data</button>
+              </div>
+              <p>Sample data is synthetic security telemetry (sign-ins, Windows security events, process events, syslog, firewall) with a few attacks hidden in it. Try the queries under Examples.</p>
+            </div>
+          </div>
+          <div id="grid" hidden></div>
+          <div id="chart" class="chart" hidden></div>
+          <div class="loading" id="loading" hidden>Running query…</div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector" id="inspector" aria-label="Row details" hidden>
+      <div class="insp-head"><h2 id="insp-title">Row</h2><button class="btn quiet small" id="insp-copy">Copy JSON</button><button class="btn quiet small" id="insp-close" aria-label="Close row details">Close</button></div>
+      <div class="insp-body" id="insp-body"></div>
+    </aside>
+  </main>
+</div>
+
+<input type="file" id="file-input" multiple hidden>
+<input type="file" id="ext-input" hidden>
+<div class="drop-overlay" id="drop-overlay" hidden><div class="drop-card"><b>Drop to add as tables</b><span>Files stay in this tab</span></div></div>
+<ul class="ctx" id="ctx" role="menu" hidden></ul>
+
+<dialog id="paste-dlg" aria-labelledby="paste-title">
+  <div class="dlg-head"><h2 id="paste-title">Paste log lines</h2></div>
+  <div class="dlg-body">
+    <div class="field"><label for="paste-name">Table name</label><input class="input" id="paste-name" value="Pasted" spellcheck="false"></div>
+    <div class="field"><label for="paste-format">Format</label>
+      <select class="input" id="paste-format">
+        <option value="">Detect automatically</option><option value="json">JSON</option><option value="ndjson">JSON lines</option><option value="csv">CSV</option>
+        <option value="syslog">Syslog</option><option value="apache">Apache / nginx access log</option><option value="cef">CEF</option><option value="leef">LEEF</option>
+        <option value="kv">key=value</option><option value="w3c">IIS / W3C</option><option value="text">Plain text (one row per line)</option>
+      </select></div>
+    <div class="field"><label for="paste-text">Data</label><textarea class="input" id="paste-text" spellcheck="false"></textarea></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" id="paste-cancel">Cancel</button><button class="btn primary" id="paste-ok">Add table</button></div>
+</dialog>
+
+<dialog id="settings-dlg" aria-labelledby="settings-title">
+  <div class="dlg-head"><h2 id="settings-title">Settings</h2></div>
+  <div class="dlg-body">
+    <div class="field"><label for="set-maxrows">Rows shown in the grid</label>
+      <select class="input" id="set-maxrows"><option>1000</option><option selected>10000</option><option>50000</option><option>100000</option><option>500000</option></select>
+      <span class="help">Queries always compute the full result; this only limits what is drawn. Export writes every row.</span></div>
+    <div class="field"><label for="set-time">Show datetimes in</label>
+      <select class="input" id="set-time"><option value="utc">UTC (as KQL does)</option><option value="local">Local time</option></select></div>
+    <div class="field"><label for="set-combine">When adding several files at once</label>
+      <select class="input" id="set-combine"><option value="separate">Create one table per file</option><option value="combine">Combine files into one table</option></select>
+      <span class="help">Combining is handy for folders of rotated logs or many CloudTrail files.</span></div>
+    <div class="field"><label for="set-names">Column names from files</label>
+      <select class="input" id="set-names"><option value="friendly">Make them query-friendly (Event ID becomes Event_ID)</option><option value="original">Keep them exactly as in the file</option></select>
+      <span class="help">Names with spaces or symbols must be written as ['Event ID'] in KQL. Applies to files you add after changing it.</span></div>
+    <div class="field"><label for="set-infer">CSV column types</label>
+      <select class="input" id="set-infer"><option value="infer">Detect numbers, dates, booleans and JSON</option><option value="string">Keep every CSV column as string</option></select></div>
+  </div>
+  <div class="dlg-foot"><button class="btn primary" id="settings-ok">Done</button></div>
+</dialog>
+
+<dialog id="ref-dlg" aria-labelledby="ref-title">
+  <div class="dlg-head"><h2 id="ref-title">Language reference</h2><button class="btn quiet small" id="ref-close">Close</button></div>
+  <div class="dlg-body">
+    <input class="input ref-search" id="ref-search" placeholder="Filter operators and functions" spellcheck="false" aria-label="Filter operators and functions">
+    <div id="ref-content"></div>
+  </div>
+</dialog>
+
+<dialog id="rename-dlg" aria-labelledby="rename-title">
+  <div class="dlg-head"><h2 id="rename-title">Rename table</h2></div>
+  <div class="dlg-body"><div class="field"><label for="rename-input">New name</label><input class="input" id="rename-input" spellcheck="false"><span class="help">Letters, digits and underscores; must not start with a digit.</span></div></div>
+  <div class="dlg-foot"><button class="btn" id="rename-cancel">Cancel</button><button class="btn primary" id="rename-ok">Rename</button></div>
+</dialog>
+
+<script src="js/engine/core.js"></script>
+<script src="js/engine/lexer.js"></script>
+<script src="js/engine/parser.js"></script>
+<script src="js/engine/compiler.js"></script>
+<script src="js/engine/hashes.js"></script>
+<script src="js/engine/functions.js"></script>
+<script src="js/engine/aggregates.js"></script>
+<script src="js/engine/operators.js"></script>
+<script src="js/loaders/csv.js"></script>
+<script src="js/loaders/xml.js"></script>
+<script src="js/loaders/formats.js"></script>
+<script src="js/loaders/evtx.js"></script>
+<script src="js/samples.js"></script>
+<script src="js/worker.js"></script>
+<script src="js/ui/examples.js"></script>
+<script src="js/ui/editor.js"></script>
+<script src="js/ui/grid.js"></script>
+<script src="js/ui/chart.js"></script>
+<script src="js/ui/app.js"></script>
+</body>
+</html>

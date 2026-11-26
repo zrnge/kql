@@ -1,0 +1,15 @@
+{
+  "name": "kql-local",
+  "version": "1.0.0",
+  "description": "Run Kusto Query Language (KQL) queries on your own log files, entirely in the browser.",
+  "private": true,
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/zrnge/kql.git" },
+  "homepage": "https://zrnge.com/kql/",
+  "scripts": {
+    "test": "node tests/engine.test.js && node tests/loaders.test.js && node tests/examples.test.js",
+    "docs": "node tests/gen-supported.js",
+    "serve": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=18" }
+}
