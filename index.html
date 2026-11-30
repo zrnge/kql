@@ -6,12 +6,14 @@
      (fetch, XHR, WebSocket, beacons, remote images, fonts and scripts). Logs you load cannot leave the tab. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'none'; worker-src blob:; media-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'; manifest-src 'self'">
 <meta name="referrer" content="no-referrer">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>KQL Local — run Kusto queries on your logs, in your browser</title>
 <meta name="description" content="Query JSON, CSV, EVTX, syslog and other log files with the Kusto Query Language (KQL). Runs entirely in your browser; network access is blocked by the page's security policy.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css">
+<!-- ?v= is the cache key. Bump it with VERSION in js/ui/app.js whenever css/ or js/ change: a browser that keeps a
+     stale app.css keeps stale behaviour, and one stale file is enough to bring back a bug that is already fixed. -->
+<link rel="stylesheet" href="css/app.css?v=1.1.1">
 </head>
 <body>
 <div class="app">
@@ -173,24 +175,24 @@
   <div class="dlg-foot"><button class="btn" id="rename-cancel">Cancel</button><button class="btn primary" id="rename-ok">Rename</button></div>
 </dialog>
 
-<script src="js/engine/core.js"></script>
-<script src="js/engine/lexer.js"></script>
-<script src="js/engine/parser.js"></script>
-<script src="js/engine/compiler.js"></script>
-<script src="js/engine/hashes.js"></script>
-<script src="js/engine/functions.js"></script>
-<script src="js/engine/aggregates.js"></script>
-<script src="js/engine/operators.js"></script>
-<script src="js/loaders/csv.js"></script>
-<script src="js/loaders/xml.js"></script>
-<script src="js/loaders/formats.js"></script>
-<script src="js/loaders/evtx.js"></script>
-<script src="js/samples.js"></script>
-<script src="js/worker.js"></script>
-<script src="js/ui/examples.js"></script>
-<script src="js/ui/editor.js"></script>
-<script src="js/ui/grid.js"></script>
-<script src="js/ui/chart.js"></script>
-<script src="js/ui/app.js"></script>
+<script src="js/engine/core.js?v=1.1.1"></script>
+<script src="js/engine/lexer.js?v=1.1.1"></script>
+<script src="js/engine/parser.js?v=1.1.1"></script>
+<script src="js/engine/compiler.js?v=1.1.1"></script>
+<script src="js/engine/hashes.js?v=1.1.1"></script>
+<script src="js/engine/functions.js?v=1.1.1"></script>
+<script src="js/engine/aggregates.js?v=1.1.1"></script>
+<script src="js/engine/operators.js?v=1.1.1"></script>
+<script src="js/loaders/csv.js?v=1.1.1"></script>
+<script src="js/loaders/xml.js?v=1.1.1"></script>
+<script src="js/loaders/formats.js?v=1.1.1"></script>
+<script src="js/loaders/evtx.js?v=1.1.1"></script>
+<script src="js/samples.js?v=1.1.1"></script>
+<script src="js/worker.js?v=1.1.1"></script>
+<script src="js/ui/examples.js?v=1.1.1"></script>
+<script src="js/ui/editor.js?v=1.1.1"></script>
+<script src="js/ui/grid.js?v=1.1.1"></script>
+<script src="js/ui/chart.js?v=1.1.1"></script>
+<script src="js/ui/app.js?v=1.1.1"></script>
 </body>
 </html>

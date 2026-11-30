@@ -2,7 +2,7 @@
 (function (K) {
   'use strict';
   const UI = K.UI;
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.1';
   const $ = (id) => document.getElementById(id);
   const LS = {
     get(k, d) { try { const v = localStorage.getItem('kql.' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -267,6 +267,14 @@
     } catch (e) { showMessage('error', e.message); }
   }
   $('sample-btn').addEventListener('click', loadSamples); $('empty-sample').addEventListener('click', loadSamples);
+  // On phones the table rail collapses to a single row (see the media queries in app.css); tapping its heading
+  // expands it again. The toggle is inert on wide screens, where the rail is always open.
+  const benchEl = $('bench');
+  const narrow = () => window.matchMedia && window.matchMedia('(max-width: 560px)').matches;
+  document.querySelector('.side-head').addEventListener('click', (e) => {
+    if (!narrow() || e.target.closest('button')) return;
+    benchEl.classList.toggle('side-open');
+  });
   $('clear-btn').addEventListener('click', async () => {
     if (!tables.length && !externals.length) return;
     if (!confirm('Remove all tables and files from memory?')) return;

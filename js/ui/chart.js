@@ -171,8 +171,10 @@
       const ul = el('ul', 'legend', container);
       series.forEach((s, i) => { const li = el('li', null, ul); const sw = el('i', isLine ? 'ln' : 'sw', li); sw.style.background = s.other ? OTHER : color(i); el('span', null, li, s.name); });
     }
-    const W = Math.max(320, container.clientWidth - 36);
-    const H = Math.max(220, container.clientHeight - (title ? 28 : 0) - (legendNeeded ? 30 : 0) - 32);
+    // 240px rather than 320px: the lower bound is what a 360px-wide phone has room for after the chart's own
+    // padding. A larger floor makes the SVG wider than its container, which adds a horizontal scrollbar.
+    const W = Math.max(240, container.clientWidth - 36);
+    const H = Math.max(200, container.clientHeight - (title ? 28 : 0) - (legendNeeded ? 30 : 0) - 32);
     if (m.type === 'columnchart' || m.type === 'barchart') return bars(container, m, series, W, H, stacked, kind === 'stacked100', m.type === 'barchart');
     if (m.type === 'scatterchart') return xy(container, m, series, W, H, 'scatter');
     if (m.xType === 'category') return bars(container, m, series, W, H, stacked, false, false);
@@ -396,7 +398,7 @@
     const tot = items.reduce((a, x) => a + x.v, 0) || 1;
     const ul = el('ul', 'legend', container);
     items.forEach((it, i) => { const li = el('li', null, ul); const sw = el('i', 'sw', li); sw.style.background = it.other ? OTHER : color(i); el('span', null, li, it.name + '  ' + (Math.round(it.v / tot * 1000) / 10) + '%'); });
-    const size = Math.max(200, Math.min(container.clientWidth - 40, container.clientHeight - 80, 420));
+    const size = Math.max(160, Math.min(container.clientWidth - 40, container.clientHeight - 80, 420));
     const svg = svgEl('svg', { width: size, height: size, role: 'img', 'aria-label': 'Pie chart of ' + items.length + ' parts' });
     container.appendChild(svg);
     const cx = size / 2, cy = size / 2, R = size / 2 - 4, r = R * 0.58;

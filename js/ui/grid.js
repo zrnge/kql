@@ -3,7 +3,14 @@
   'use strict';
   const UI = K.UI = K.UI || {};
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  // Rows are ROW_H tall. The default here matches --row-h in app.css; rowHeight() re-reads the variable so the
+  // media queries in the stylesheet can make rows taller on touch screens without this file disagreeing with the
+  // layout (a mismatch between the two would misplace every row as you scroll, since the spacers are computed).
   const ROW_H = 28, BUF = 12;
+  const rowHeight = (el) => {
+    const v = parseFloat(getComputedStyle(el).getPropertyValue('--row-h'));
+    return v > 8 ? v : ROW_H;
+  };
 
   UI.formatCell = function (v, type, opts) {
     if (v === null || v === undefined) return '';
@@ -29,6 +36,12 @@
       this.root = root; this.opts = opts || {};
       root.classList.add('grid'); root.tabIndex = 0;
       root.setAttribute('role', 'grid');
+      // Scroll anchoring must be off, and it is set here as well as in app.css on purpose: draw() fakes the
+      // scroll height by resizing the two spacer divs, which moves the rendered rows. With anchoring on, the
+      // browser picks a row as its anchor, sees the spacers move it, and adds that shift to scrollTop - each
+      // scroll event, compounding, so the grid keeps scrolling on its own. Doing it from script means the
+      // behaviour cannot come back via a stale cached stylesheet. (CSSOM writes are not blocked by style-src.)
+      root.style.overflowAnchor = 'none';
       this.inner = document.createElement('div'); this.inner.className = 'grid-inner';
       this.head = document.createElement('div'); this.head.className = 'g-head'; this.head.setAttribute('role', 'row');
       this.body = document.createElement('div'); this.body.className = 'g-rows';
@@ -38,8 +51,17 @@
       this.inner.append(this.head, this.body, this.foot);
       root.appendChild(this.inner);
       this.sortCol = -1; this.sortDir = 0; this.selected = -1;
+      this.rowH = rowHeight(root);
+      // A tap on a touch screen cannot reach the inspector by double-clicking, so a single tap opens the row.
+      // Desktop keeps click = select, double-click = open.
+      const coarse = () => !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
       root.addEventListener('scroll', () => { if (!this.raf) this.raf = requestAnimationFrame(() => { this.raf = 0; this.draw(); }); });
-      this.mid.addEventListener('click', (e) => { const r = e.target.closest('.g-row'); if (r) this.select(+r.dataset.i); });
+      this.mid.addEventListener('click', (e) => {
+        if (e.target.closest('.g-resize')) return;
+        const r = e.target.closest('.g-row'); if (!r) return;
+        const i = +r.dataset.i; this.select(i);
+        if (coarse() && this.opts.onOpen) this.opts.onOpen(this.view[i]);
+      });
       this.mid.addEventListener('dblclick', (e) => { const r = e.target.closest('.g-row'); if (r && this.opts.onOpen) this.opts.onOpen(this.view[+r.dataset.i]); });
       this.mid.addEventListener('contextmenu', (e) => {
         const cell = e.target.closest('.g-cell'); const r = e.target.closest('.g-row');
@@ -119,8 +141,8 @@
       if (!this.view || i < 0 || i >= this.view.length) return;
       this.selected = i;
       if (scroll) {
-        const y = i * ROW_H, top = this.root.scrollTop, h = this.root.clientHeight - 34;
-        if (y < top) this.root.scrollTop = y; else if (y + ROW_H > top + h) this.root.scrollTop = y + ROW_H - h;
+        const rh = this.rowH, y = i * rh, top = this.root.scrollTop, h = this.root.clientHeight - this.head.offsetHeight;
+        if (y < top) this.root.scrollTop = y; else if (y + rh > top + h) this.root.scrollTop = y + rh - h;
       }
       // update classes in place (re-rendering here would swallow double-clicks)
       this.mid.querySelectorAll('.g-row.sel').forEach(r => r.classList.remove('sel'));
@@ -131,13 +153,14 @@
     draw(force) {
       if (!this.view) return;
       const n = this.view.length;
+      const rh = this.rowH = rowHeight(this.root);
       const st = this.root.scrollTop, h = this.root.clientHeight || 600;
-      const first = Math.max(0, Math.floor(st / ROW_H) - BUF);
-      const last = Math.min(n, Math.ceil((st + h) / ROW_H) + BUF);
+      const first = Math.max(0, Math.floor(st / rh) - BUF);
+      const last = Math.min(n, Math.ceil((st + h) / rh) + BUF);
       if (!force && first === this.first && last === this.last) return;
       this.first = first; this.last = last;
-      this.top.style.height = (first * ROW_H) + 'px';
-      this.bot.style.height = ((n - last) * ROW_H) + 'px';
+      this.top.style.height = (first * rh) + 'px';
+      this.bot.style.height = ((n - last) * rh) + 'px';
       const cols = this.data.columns;
       const cls = cols.map(c => typeClass(c.type));
       let html = '';
